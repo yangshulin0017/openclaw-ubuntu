@@ -1,0 +1,187 @@
+graph TB
+    subgraph "基础设施层 Infrastructure"
+        subgraph "网络设备 Network [220台+]"
+            SW["核心/汇聚/接入交换机<br/>~200台"]
+            FW["防火墙<br/>~20台"]
+            AP["无线AP<br/>~200+"]
+        end
+        
+        subgraph "计算资源 Compute [80台+]"
+            PHYS["物理服务器<br/>80台+"]
+            subgraph "虚拟化平台 Virtualization"
+                PVE["Proxmox VE"]
+                VMW["VMware vSphere"]
+                PRIVATE["私有云平台"]
+            end
+        end
+        
+        subgraph "应用系统 Applications"
+            APP1["业务系统"]
+            APP2["数据库"]
+            APP3["中间件"]
+        end
+    end
+
+    subgraph "数据采集层 Data Collection"
+        subgraph "日志采集 Log Collection"
+            FILEB["Filebeat/Logstash"]
+            SNMP["SNMP Collector"]
+            SYSLOG["Syslog Server"]
+            AGENT["Agent采集器"]
+        end
+        
+        subgraph "网络拓扑发现 Topology Discovery"
+            LLDP["LLDP/CDP协议"]
+            SNMP_DIS["SNMP扫描"]
+            ARP["ARP表分析"]
+            MANUAL["手动拓扑编辑"]
+        end
+        
+        subgraph "配置采集 Config Collection"
+            SSH["SSH/NETCONF"]
+            API["REST API"]
+            TFTP["TFTP/SCP备份"]
+            SCHED["定时任务调度"]
+        end
+        
+        subgraph "指标采集 Metrics"
+            PROM["Prometheus"]
+            TELE["Telegraf"]
+            CUSTOM["自定义指标"]
+        end
+    end
+
+    subgraph "数据存储层 Data Storage"
+        subgraph "日志存储 Log Storage"
+            ES["Elasticsearch集群<br/>日志存储"]
+            LOG_RETENTION["日志保留策略<br/>90天-1年"]
+        end
+        
+        subgraph "配置仓库 Config Repository"
+            GIT["Git版本控制<br/>配置历史"]
+            CONFIG_DB["配置数据库<br/>结构化存储"]
+        end
+        
+        subgraph "拓扑数据库 Topology DB"
+            NEO4J["图数据库<br/>网络关系"]
+            TOPO_CACHE["拓扑缓存"]
+        end
+        
+        subgraph "时序数据库 TSDB"
+            INFLUX["InfluxDB/Prometheus TSDB<br/>指标存储"]
+        end
+        
+        subgraph "向量数据库 Vector DB"
+            MILVUS["Milvus/FAISS<br/>RAG知识库"]
+        end
+    end
+
+    subgraph "智能分析层 AI/Analytics"
+        subgraph "大模型推理 LLM Inference"
+            QWEN["Qwen模型<br/>昆仑P800 8卡<br/>128K上下文"]
+            OPENAI_API["OpenAI兼容API"]
+            EMBEDDING["文本嵌入模型"]
+        end
+        
+        subgraph "RAG知识库 RAG Knowledge Base"
+            CHUNK["文档分块"]
+            INDEX["向量索引"]
+            RETRIEVE["语义检索"]
+            KB["运维知识库<br/>• 设备手册<br/>• 故障案例<br/>• 拓扑信息<br/>• 配置模板"]
+        end
+        
+        subgraph "智能分析引擎"
+            ANOMALY["异常检测<br/>• 流量异常<br/>• 性能基线<br/>• 日志模式识别"]
+            ROOT_CAUSE["根因分析<br/>• 关联分析<br/>• 影响范围"]
+            PREDICT["预测分析<br/>• 容量预测<br/>• 故障预测"]
+            NLP["NLP处理<br/>• 配置解析<br/>• 日志理解"]
+        end
+    end
+
+    subgraph "业务应用层 AIOps Applications"
+        subgraph "核心功能模块"
+            DASHBOARD["统一运维大屏<br/>• 健康度评分<br/>• 拓扑可视化<br/>• 告警总览"]
+            
+            TOPO_VIEWER["网络拓扑管理<br/>• 自动发现<br/>• 手动编辑<br/>• 分层展示<br/>• 多云视图"]
+            
+            CONFIG_MGMT["配置管理中心<br/>• 自动备份<br/>• 版本比对<br/>• 变更审计<br/>• 配置模板"]
+            
+            LOG_ANALYSIS["日志分析平台<br/>• 全文检索<br/>• 模式分析<br/>• 关联查询"]
+            
+            AI_ASSISTANT["AI运维助手<br/>• 自然语言查询<br/>• 故障诊断<br/>• 配置建议<br/>• 知识问答"]
+            
+            ALERT_MGMT["告警管理<br/>• 智能降噪<br/>• 告警关联<br/>• 自动分派"]
+        end
+    end
+
+    subgraph "运维交互层 User Interface"
+        WEB["Web控制台"]
+        MOBILE["移动端"]
+        BOT["飞书/钉钉机器人"]
+        API_GATEWAY["API网关"]
+    end
+
+    subgraph "自动化执行层 Automation"
+        ANSIBLE["Ansible Playbook"]
+        PYTHON["Python脚本"]
+        WORKFLOW["工作流引擎"]
+    end
+
+    %% 数据流连接
+    SW --> SNMP & SYSLOG & SSH
+    FW --> SNMP & SYSLOG & SSH & API
+    AP --> SNMP & SYSLOG
+    PHYS --> AGENT & SNMP & SYSLOG
+    PVE & VMW & PRIVATE --> AGENT & API
+    APP1 & APP2 & APP3 --> FILEB & AGENT
+
+    LLDP & SNMP_DIS & ARP --> NEO4J
+    MANUAL --> NEO4J
+    
+    SNMP & SYSLOG & AGENT & FILEB --> ES
+    ES --> LOG_RETENTION
+    
+    SSH & API & TFTP --> GIT & CONFIG_DB
+    SCHED --> SSH & API & TFTP
+    
+    PROM & TELE & CUSTOM --> INFLUX
+    
+    ES & GIT & CONFIG_DB & NEO4J --> CHUNK
+    CHUNK --> EMBEDDING --> INDEX --> MILVUS
+    KB --> CHUNK
+    
+    OPENAI_API --> QWEN
+    QWEN --> AI_ASSISTANT
+    MILVUS --> RETRIEVE --> AI_ASSISTANT
+    
+    ES --> LOG_ANALYSIS
+    NEO4J --> TOPO_VIEWER
+    GIT & CONFIG_DB --> CONFIG_MGMT
+    INFLUX --> DASHBOARD
+    
+    ANOMALY & ROOT_CAUSE & PREDICT --> DASHBOARD & ALERT_MGMT
+    NLP --> CONFIG_MGMT & LOG_ANALYSIS
+    
+    DASHBOARD & TOPO_VIEWER & CONFIG_MGMT & LOG_ANALYSIS & AI_ASSISTANT & ALERT_MGMT --> WEB & MOBILE & BOT
+    
+    API_GATEWAY --> OPENAI_API
+    
+    AI_ASSISTANT & CONFIG_MGMT & ALERT_MGMT --> ANSIBLE & PYTHON & WORKFLOW
+    ANSIBLE & PYTHON --> SW & FW & PHYS
+
+    %% 样式定义
+    classDef infra fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef collect fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef storage fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef ai fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef app fill:#fce4ec,stroke:#880e4f,stroke-width:2px
+    classDef ui fill:#e0f2f1,stroke:#00695c,stroke-width:2px
+    classDef auto fill:#fff8e1,stroke:#f57f17,stroke-width:2px
+    
+    class SW,FW,AP,PHYS,PVE,VMW,PRIVATE,APP1,APP2,APP3 infra
+    class FILEB,SNMP,SYSLOG,AGENT,LLDP,SNMP_DIS,ARP,MANUAL,SSH,API,TFTP,SCHED,PROM,TELE,CUSTOM collect
+    class ES,LOG_RETENTION,GIT,CONFIG_DB,NEO4J,TOPO_CACHE,INFLUX,MILVUS storage
+    class QWEN,OPENAI_API,EMBEDDING,CHUNK,INDEX,RETRIEVE,KB,ANOMALY,ROOT_CAUSE,PREDICT,NLP ai
+    class DASHBOARD,TOPO_VIEWER,CONFIG_MGMT,LOG_ANALYSIS,AI_ASSISTANT,ALERT_MGMT app
+    class WEB,MOBILE,BOT,API_GATEWAY ui
+    class ANSIBLE,PYTHON,WORKFLOW auto
